@@ -69,6 +69,7 @@
     },
     {
       "id": "financial",
+      "confirm_days": 3,
       "name": "金融環境",
       "question": "金融環境は締まっているか",
       "main": [

@@ -60,6 +60,7 @@ mainに修正を反映した時も、その場で作り直す。
 
 ## 主な機能（2026-10 追加分）
 
+- 前回の更新からの判定の変化（まとめの1行目。金融環境は3営業日続いたら変化とする。日数は `questions[].confirm_days`）
 - 今日のまとめ（判定の変化・続いている警戒・直近の発表・次の超重要）
 - 5つの判定に「何か月目か」と直近12か月の並び
 - 12か月先の景気後退確率（NY連銀モデルの近似）
@@ -90,6 +91,11 @@ FREDには未発表の月が空欄で入ることがある（2025年10月のCPI�
 
 ブランチ `backup/2026-10-21`（予想表示の追加前）、`backup/2026-10-03`（改善一式の前）に保存してある。Claudeに「バックアップに戻して」と頼めば戻せる。
 
+## 毎朝の通知
+
+更新のたびに、記録の最後に「【通知】」の行を出す。Claudeの予約（平日1:50）がこの行を読み、判定が変わった時と更新に失敗した時だけスマホに知らせる。
+一度知らせた変化は `summary.json` の `change_log` に印を付け、二度は知らせない。印は予約からの更新の時だけ付ける。
+
 ## AI連携
 
 ページ上部の「AIに渡す」ボタンで、全指標・5つの判定・過去検証・発表予定をまとめたテキストをコピーできる（要約版 約1万字／直近24か月の推移つき 約2万字）。
@@ -119,6 +125,7 @@ pip install -r requirements.txt
 python tests/test_rules.py                         # 判定ルールのテスト（実データの値で検算）
 python tests/test_forecast.py                      # 予想の暗号化・単位変換のテスト
 python tests/test_transform.py                     # 前年比・前月比の計算（欠けた月があってもずれないか）
+python tests/test_changes.py                       # 前回からの変化と通知の文（抜け・二重がないか）
 python tests/test_freshness.py                     # 更新遅れの判定（週1回公表のドル指数を遅れと誤らないか）
 python tests/make_fixtures.py tests/fixtures       # 偽データを作る
 python scripts/build_data.py --offline tests/fixtures

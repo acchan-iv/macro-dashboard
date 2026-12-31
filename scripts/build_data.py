@@ -28,6 +28,7 @@ import pandas as pd
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import changes  # noqa: E402  前回からの判定の変化
 import forecast  # noqa: E402  市場予想（暗号化して保存）
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -1100,8 +1101,20 @@ def main() -> int:
     fc_info = forecast.build(OUT_DIR / "fc.json", today, {i["id"]: i.get("unit", "") for i in cfg["indicators"]},
                              os.environ.get("SITE_URL"), args.offline, fred.warnings)
 
-    # 今日のまとめ（3〜4行）
-    headline = []
+    # 前回の更新からの変化（金融環境は3営業日続いたら変化とする）
+    confirm = {q["id"]: q["confirm_days"] for q in cfg["questions"] if q.get("confirm_days", 1) > 1}
+    day_states = {}
+    for q in cfg["questions"]:
+        if q["id"] in confirm:
+            idx = tseries[q["main"][-1]].dropna().index[-40:]  # データのある営業日ごとに、その日までの値で判定する
+            day_states[q["id"]] = [EVALUATORS[q["id"]](View(tseries, lags, d, use_lag=False), q["params"])["state"] for d in idx]
+    prev, prev_ok = changes.load_previous(os.environ.get("SITE_URL"), bool(args.offline))
+    change_log = changes.update(prev, prev_ok, q_out, day_states, confirm, today, os.environ.get("GITHUB_EVENT_NAME", ""))
+    if not prev_ok:
+        fred.warnings.append("前回の判定を読めなかったため、前回からの変化を確認できませんでした")
+
+    # 今日のまとめ（4〜5行）
+    headline = [changes.headline(change_log, today)]
     changed = [f"{q['name']} {STATE_LABEL[q['last_month_state']]}→{q['label']}" for q in q_out
                if q.get("last_month_state") and q["last_month_state"] != q["state"]]
     headline.append("判定の変化（先月比）：" + ("、".join(changed) if changed else "なし"))
@@ -1146,6 +1159,7 @@ def main() -> int:
         "notable": notable, "stale": stale, "upcoming": upcoming, "recent": recent, "soon": soon,
         "headline": headline, "recession_prob": rprob, "fc_info": fc_info,
         "failed": failed, "fallback_used": fallback_used, "warnings": fred.warnings,
+        "change_log": change_log,
         "handoff_text": "\n".join(lines),
     }
     write_json(OUT_DIR / "summary.json", summary)
@@ -1164,6 +1178,7 @@ def main() -> int:
             headline=headline, rprob=rprob, recent=recent), encoding="utf-8")
 
     print("\n".join(lines))
+    print("\n" + changes.notice_line(change_log))
     print(f"\n取得失敗 {len(failed)}件 / 代替 {len(fallback_used)}件 / 警告 {len(fred.warnings)}件")
     # 主役指標が1つでも欠けたら失敗扱い（壊れたページを公開しない）
     mains = {m for q in cfg["questions"] for m in q["main"]}
