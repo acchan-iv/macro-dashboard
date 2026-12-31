@@ -8,12 +8,12 @@ mainに修正を反映した時も、その場で作り直す。
 | 問い | 主役（判定に使う） |
 |---|---|
 | 景気は拡大しているか | 実質GDP、鉱工業生産 |
-| 雇用は崩れていないか | 雇用者数、サーム・ルール |
+| 雇用は崩れていないか | 雇用者数、サーム・ルール、新規失業保険申請件数 |
 | インフレは2%に向かっているか | コアPCE、コアCPI |
 | 金融環境は締まっているか | 実質金利、2年債 |
 | 景気後退の予兆はあるか | 10年-3か月金利差、建築許可 |
 
-補助指標（18本）と参考指標（3本：VIX・貿易収支・経常収支）は判定には使わず、確認用に表示する（合計31本）。
+補助指標（17本）と参考指標（3本：VIX・貿易収支・経常収支）は判定には使わず、確認用に表示する（合計31本）。
 
 各指標には重要度（超重要・重要・中・低）を付けている。基準は「発表時に相場が動く大きさ＋FRBの政策への直結度」。
 
@@ -55,6 +55,7 @@ mainに修正を反映した時も、その場で作り直す。
 | 景気サイクル（4段階）を表示する | `config/indicators.json` の `settings.show_cycle` を `true` |
 | 更新時刻を変える | `.github/workflows/update.yml` の `cron`（UTCで書く） |
 | 重要度を変える | `config/indicators.json` の各指標の `tier`（S=超重要／A=重要／B=中／C=低） |
+| 更新遅れと出す日数を変える | 各指標に `stale_days` を書く（例：ドル指数は週1回の公表なので14） |
 | 2つの指標の差を新しい指標にする | `derived` を書く（例：`cutpricing` ＝ 2年債−FF金利） |
 
 ## 主な機能（2026-10 追加分）
@@ -118,6 +119,7 @@ pip install -r requirements.txt
 python tests/test_rules.py                         # 判定ルールのテスト（実データの値で検算）
 python tests/test_forecast.py                      # 予想の暗号化・単位変換のテスト
 python tests/test_transform.py                     # 前年比・前月比の計算（欠けた月があってもずれないか）
+python tests/test_freshness.py                     # 更新遅れの判定（週1回公表のドル指数を遅れと誤らないか）
 python tests/make_fixtures.py tests/fixtures       # 偽データを作る
 python scripts/build_data.py --offline tests/fixtures
 cd docs && python -m http.server 8000              # http://localhost:8000 で確認（テストデータの表示が出る）

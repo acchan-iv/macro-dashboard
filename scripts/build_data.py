@@ -278,6 +278,7 @@ def freshness(last_date: pd.Timestamp, ind: dict, today: dt.date) -> dict:
     age = (pd.Timestamp(today) - last_date).days
     lag = ind.get("pub_lag_days", 30)
     limit = {"D": 7, "W": lag + 17, "M": lag + 31 + 25, "Q": lag + 92 + 45}[ind["freq"]]
+    limit = ind.get("stale_days", limit)  # 毎日の値が週1回まとめて公表される指標（ドル指数など）は設定ファイルで日数を指定
     return {"age_days": int(age), "stale": bool(age > limit)}
 
 

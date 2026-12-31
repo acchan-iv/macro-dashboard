@@ -846,6 +846,7 @@
       "decimals": 1,
       "direction": "neutral",
       "pub_lag_days": 7,
+      "stale_days": 14,
       "zones": null,
       "ref_line": null,
       "desc": "主要な貿易相手国の通貨に対するドルの強さ（FRB算出。DXYに近い動き）。",
